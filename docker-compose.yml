@@ -1,0 +1,68 @@
+version: "3.9"
+
+services:
+  directory:
+    build: .
+    command: python src/directory.py 8000
+    networks:
+      - onion_net
+
+  destination:
+    build: .
+    command: python src/destination.py 8080
+    networks:
+      - onion_net
+
+  relay1:
+    build: .
+    command: python src/relay.py 9001
+    environment:
+      - DIRECTORY_HOST=directory
+      - DIRECTORY_PORT=8000
+    networks:
+      - onion_net
+    depends_on:
+      - directory
+
+  relay2:
+    build: .
+    command: python src/relay.py 9002
+    environment:
+      - DIRECTORY_HOST=directory
+      - DIRECTORY_PORT=8000
+    networks:
+      - onion_net
+    depends_on:
+      - directory
+
+  relay3:
+    build: .
+    command: python src/relay.py 9003
+    environment:
+      - DIRECTORY_HOST=directory
+      - DIRECTORY_PORT=8000
+    networks:
+      - onion_net
+    depends_on:
+      - directory
+
+  client:
+    build: .
+    # Wait to ensure relays register and destination is up before routing
+    command: sh -c "sleep 5 && python src/client.py"
+    environment:
+      - DIRECTORY_HOST=directory
+      - DIRECTORY_PORT=8000
+      - DEST_HOST=destination
+      - DEST_PORT=8080
+    networks:
+      - onion_net
+    depends_on:
+      - relay1
+      - relay2
+      - relay3
+      - destination
+
+networks:
+  onion_net:
+    driver: bridge
